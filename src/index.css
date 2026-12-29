@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.week-scroll {
+  overscroll-behavior-x: contain;
+}
+
+#mobileNav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#mobileNav .mob-nav-btn {
+  min-height: 58px;
+}
+
+.side-nav-btn,
+.mob-nav-btn,
+.mob-pill-btn {
+  min-height: 42px;
+}
+
+@media (min-width: 1024px) {
+  aside.myflow-sidebar {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0 !important;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    font-size: 14px;
+  }
+
+  .app-top-header {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+  }
+
+  .app-top-header h1 {
+    font-size: 1.35rem !important;
+    line-height: 1.8rem !important;
+  }
+
+  .app-top-header-actions {
+    width: 100%;
+    gap: 6px !important;
+  }
+
+  .app-top-header-actions > button,
+  .app-top-header-actions > span {
+    font-size: 11px !important;
+    padding: 6px 9px !important;
+  }
+
+  main.app-main {
+    padding: 12px !important;
+  }
+
+  #mobileNav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  #mobileNav .mob-nav-btn {
+    font-size: 10px;
+    line-height: 1.1rem;
+    padding: 8px 2px;
+  }
+
+  #mobileNav .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
