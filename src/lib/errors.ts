@@ -21,7 +21,7 @@ export function formatAppError(err: unknown, fallback = 'Thao tác thất bại.
     return 'Email chưa được xác nhận. Hãy kiểm tra hộp thư hoặc tắt Confirm email trong Supabase Authentication.';
   }
   if (lower.includes('user already registered')) {
-    return 'Email này đã được đăng ký. Hãy chuyển sang tab Đăng nhập.';
+    return 'Email này đã được đăng ký. Hãy đăng nhập bằng tài khoản hiện có.';
   }
   if (lower.includes('password should be at least')) {
     return 'Mật khẩu cần tối thiểu 6 ký tự.';

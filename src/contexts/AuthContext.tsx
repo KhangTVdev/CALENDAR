@@ -5,7 +5,6 @@ import { formatAppError } from '../lib/errors';
 
 interface AuthResult {
   error: string | null;
-  needsEmailConfirmation?: boolean;
 }
 
 interface AuthContextValue {
@@ -13,7 +12,6 @@ interface AuthContextValue {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
-  signUp: (email: string, password: string) => Promise<AuthResult>;
   signOut: () => Promise<string | null>;
 }
 
@@ -69,22 +67,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signUp = async (email: string, password: string): Promise<AuthResult> => {
-    if (!supabase) {
-      return { error: 'Chưa cấu hình Supabase trong .env.' };
-    }
-    try {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-      if (error) return { error: formatAppError(error) };
-      return {
-        error: null,
-        needsEmailConfirmation: !data.session,
-      };
-    } catch (err) {
-      return { error: formatAppError(err, 'Đăng ký thất bại.') };
-    }
-  };
-
   const signOut = async (): Promise<string | null> => {
     if (!supabase) return null;
     try {
@@ -102,7 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         loading,
         signIn,
-        signUp,
         signOut,
       }}
     >

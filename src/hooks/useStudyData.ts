@@ -8,6 +8,7 @@ import {
   sanitizeStorageFileName,
 } from '../lib/media';
 import { requireSupabase } from '../lib/supabase';
+import { isCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
 
 export const STUDY_CATEGORIES = ['Đề thi', 'Lý thuyết', 'Bài sửa', 'Video', 'Khác'] as const;
 export type StudyCategory = (typeof STUDY_CATEGORIES)[number];
@@ -117,23 +118,29 @@ export function useStudyData() {
       const rows = data ?? [];
       if (rows.length === 0) return [];
 
-      const paths = rows.map((r) => r.storage_path);
-      const { data: signedList, error: signError } = await sb.storage
-        .from(MEDIA_BUCKET)
-        .createSignedUrls(paths, 3600);
-
-      if (signError) throw signError;
-
+      const supabasePaths = rows
+        .map((r) => r.storage_path)
+        .filter((path) => !isCloudinaryUrl(path));
       const urlByPath = new Map<string, string | null>();
-      for (const item of signedList ?? []) {
-        if (item.path) {
-          urlByPath.set(item.path, item.signedUrl ?? null);
+
+      if (supabasePaths.length > 0) {
+        const { data: signedList, error: signError } = await sb.storage
+          .from(MEDIA_BUCKET)
+          .createSignedUrls(supabasePaths, 3600);
+
+        if (signError) throw signError;
+        for (const item of signedList ?? []) {
+          if (item.path) {
+            urlByPath.set(item.path, item.signedUrl ?? null);
+          }
         }
       }
 
       return rows.map((r) => ({
         ...r,
-        signedUrl: urlByPath.get(r.storage_path) ?? null,
+        signedUrl: isCloudinaryUrl(r.storage_path)
+          ? r.storage_path
+          : urlByPath.get(r.storage_path) ?? null,
       }));
     },
   });
@@ -286,24 +293,17 @@ export function useStudyData() {
 
       for (const file of vars.files) {
         const { blob } = await compressImageForUpload(file);
-        const storagePath = `${user!.id}/photos/${crypto.randomUUID()}.jpg`;
-
-        const { error: uploadError } = await sb.storage.from(MEDIA_BUCKET).upload(storagePath, blob, {
-          contentType: 'image/jpeg',
-          upsert: false,
-        });
-        if (uploadError) throw uploadError;
+        const upload = await uploadImageToCloudinary(blob, user!.id);
 
         const { error: dbError } = await sb.from('study_photos').insert({
           user_id: user!.id,
           session_name: vars.sessionName,
           photo_date: photoDate,
-          storage_path: storagePath,
-          size_bytes: blob.size,
+          storage_path: upload.secure_url,
+          size_bytes: upload.bytes || blob.size,
         });
 
         if (dbError) {
-          await sb.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
           throw dbError;
         }
       }
@@ -317,10 +317,12 @@ export function useStudyData() {
     mutationFn: async (photo: StudyPhotoRow) => {
       assertOnline('xóa ảnh');
       const sb = requireSupabase();
-      const { error: storageErr } = await sb.storage
-        .from(MEDIA_BUCKET)
-        .remove([photo.storage_path]);
-      if (storageErr) throw storageErr;
+      if (!isCloudinaryUrl(photo.storage_path)) {
+        const { error: storageErr } = await sb.storage
+          .from(MEDIA_BUCKET)
+          .remove([photo.storage_path]);
+        if (storageErr) throw storageErr;
+      }
 
       const { error: dbErr } = await sb
         .from('study_photos')

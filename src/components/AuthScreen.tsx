@@ -3,25 +3,21 @@ import { useAuth } from '../contexts/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 export function AuthScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn } = useAuth();
   const online = useOnlineStatus();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setInfoMsg(null);
 
     if (!online) {
-      setErrorMsg('Bạn đang mất mạng. Hãy kết nối internet để đăng nhập hoặc đăng ký.');
+      setErrorMsg('Bạn đang mất mạng. Hãy kết nối internet để đăng nhập.');
       return;
     }
     if (!email.trim()) {
@@ -32,25 +28,9 @@ export function AuthScreen() {
       setErrorMsg('Mật khẩu cần tối thiểu 6 ký tự.');
       return;
     }
-    if (mode === 'signup' && password !== confirmPassword) {
-      setErrorMsg('Mật khẩu nhập lại không khớp.');
-      return;
-    }
-
     setSubmitting(true);
-    if (mode === 'login') {
-      const res = await signIn(email, password);
-      if (res.error) setErrorMsg(res.error);
-    } else {
-      const res = await signUp(email, password);
-      if (res.error) {
-        setErrorMsg(res.error);
-      } else if (res.needsEmailConfirmation) {
-        setInfoMsg(
-          'Đăng ký thành công! Hãy mở email của bạn để bấm link xác nhận (hoặc tắt Confirm email trong Supabase nếu bạn muốn đăng nhập ngay).',
-        );
-      }
-    }
+    const res = await signIn(email, password);
+    if (res.error) setErrorMsg(res.error);
     setSubmitting(false);
   };
 
@@ -83,37 +63,8 @@ export function AuthScreen() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setErrorMsg(null);
-              setInfoMsg(null);
-            }}
-            className={`py-gutter-sm rounded-xs font-label text-label-lg transition-colors duration-state-change ${
-              mode === 'login'
-                ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant'
-                : 'text-light-on-surface-variant hover:text-light-on-surface'
-            }`}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup');
-              setErrorMsg(null);
-              setInfoMsg(null);
-            }}
-            className={`py-gutter-sm rounded-xs font-label text-label-lg transition-colors duration-state-change ${
-              mode === 'signup'
-                ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant'
-                : 'text-light-on-surface-variant hover:text-light-on-surface'
-            }`}
-          >
-            Tạo tài khoản
-          </button>
+        <div className="pb-gutter-xs border-b border-light-outline-variant">
+          <span className="font-label text-label-lg text-light-primary">Đăng nhập</span>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md" noValidate>
@@ -137,7 +88,7 @@ export function AuthScreen() {
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Tối thiểu 6 ký tự"
@@ -156,24 +107,6 @@ export function AuthScreen() {
             </div>
           </label>
 
-          {mode === 'signup' && (
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant">
-                Nhập lại mật khẩu
-              </span>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu"
-                className="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-              />
-            </label>
-          )}
-
           {errorMsg && (
             <div
               role="alert"
@@ -183,25 +116,12 @@ export function AuthScreen() {
             </div>
           )}
 
-          {infoMsg && (
-            <div
-              role="status"
-              className="p-gutter-md rounded-sm bg-success-container text-on-success-container font-body text-body-sm"
-            >
-              {infoMsg}
-            </div>
-          )}
-
           <button
             type="submit"
             disabled={submitting}
             className="w-full py-gutter-md px-gutter-lg rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container disabled:opacity-60 transition-colors duration-state-change"
           >
-            {submitting
-              ? 'Đang xử lý...'
-              : mode === 'login'
-                ? 'Đăng nhập vào MyFlow'
-                : 'Đăng ký tài khoản'}
+            {submitting ? 'Đang xử lý...' : 'Đăng nhập vào MyFlow'}
           </button>
         </form>
 

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { todayISOVN } from './date';
 import { compressImageForUpload, MAX_FILE_BYTES, sanitizeStorageFileName } from './media';
 import { MEDIA_BUCKET, STUDY_CATEGORIES, type StudyCategory } from '../hooks/useStudyData';
+import { uploadImageToCloudinary } from './cloudinary';
 import type { MealKey } from '../data/nutrition';
 
 export interface MyFlowBackupPayload {
@@ -623,26 +624,20 @@ export async function importMyFlowBackup(
         continue;
       }
 
-      onProgress?.(`Đang tải ảnh ${i + 1}/${rawPhotos.length} lên Storage...`);
+      onProgress?.(`Đang tải ảnh ${i + 1}/${rawPhotos.length} lên Cloudinary...`);
       const rawBlob = dataUrlToBlob(p.src);
       const { blob } = await compressImageForUpload(rawBlob);
-      const storagePath = `${userId}/photos/${crypto.randomUUID()}.jpg`;
-
-      const { error: upErr } = await sb.storage
-        .from(MEDIA_BUCKET)
-        .upload(storagePath, blob, { contentType: 'image/jpeg', upsert: false });
-      if (upErr) throw upErr;
+      const upload = await uploadImageToCloudinary(blob, userId);
 
       const { error: dbErr } = await sb.from('study_photos').insert({
         user_id: userId,
         session_name: p.key,
         photo_date: p.date,
-        storage_path: storagePath,
-        size_bytes: blob.size,
+        storage_path: upload.secure_url,
+        size_bytes: upload.bytes || blob.size,
         legacy_id: legacyId,
       });
       if (dbErr) {
-        await sb.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
         throw dbErr;
       }
 
